@@ -37,7 +37,9 @@ footer{background:#000;color:#bbb;padding:32px 16px 16px;margin-top:32px;font-si
 #qt2{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;border-radius:24px;padding:11px 18px;font-size:14px;z-index:70;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap}#qt2 a{color:#f1d58b;margin-left:10px;text-decoration:underline}
 @keyframes wg{0%,25%,100%{transform:none}4%{transform:translateX(-3px) rotate(-1deg)}8%{transform:translateX(3px) rotate(1deg)}12%{transform:translateX(-3px) rotate(-1deg)}16%{transform:translateX(3px) rotate(1deg)}20%{transform:translateX(-2px)}23%{transform:translateX(2px)}}
 @keyframes wp{0%,25%,100%{filter:none}12%{filter:brightness(1.3)}}
-.atc{animation:wg 2.8s ease-in-out 1s infinite}.atc:hover,.atc:active{animation:none}@media(prefers-reduced-motion:reduce){.atc{animation:wp 2.8s ease-in-out 1s infinite}}
+/* Attention shake: phones only; cart icons on cards shake only while they are on screen (class .vis set by an IntersectionObserver) */
+@media(max-width:759px){.atc{animation:wg 2.8s ease-in-out 1s infinite}.cbt.vis{animation:wg 2.8s ease-in-out 1s infinite}.card:nth-child(3n+2) .cbt.vis{animation-delay:1.9s}.card:nth-child(3n) .cbt.vis{animation-delay:2.8s}.atc:active,.cbt:active{animation:none}}
+@media(max-width:759px) and (prefers-reduced-motion:reduce){.atc,.cbt.vis{animation:wp 2.8s ease-in-out 1s infinite}}
 .hb.on{color:#d11}.hb.hp{position:static;flex:0 0 auto;box-shadow:none;border:1px solid #ddd;background:#fff}
 input[type=checkbox]{width:auto;margin-right:8px}.sv{font-size:13px}.sv a{color:#a67a2a;text-decoration:underline;cursor:pointer}
 /* Brand name font (only the words "Zewar Zambeel") */
@@ -148,7 +150,7 @@ ST=U+'/storage/v1/object/public/',
 IM=(u,w)=>u&&u.startsWith(ST)?`/cdn-cgi/image/width=${w},quality=85,format=auto/${u}`:u||'',
 SS=(u,ws)=>u&&u.startsWith(ST)?ws.map(w=>`${IM(u,w)} ${w}w`).join(', '):'',
 pic=(u,o)=>{const a=[o.eager?'fetchpriority="high"':'loading="lazy"','decoding="async"'];if(o.w&&o.h)a.push(`width="${o.w}" height="${o.h}"`);a.push(`src="${e(IM(u,o.src))}"`);const ss=SS(u,o.ws||[]);if(ss)a.push(`srcset="${e(ss)}" sizes="${e(o.sizes)}"`);a.push(`alt="${e(o.alt||'')}"`);if(u&&u.startsWith(ST))a.push(`data-o="${e(u)}" onerror="fb(this)"`);if(o.attr)a.push(o.attr);return `<img ${a.join(' ')}>`},
-CD={w:480,h:600,src:480,ws:[320,480,640],sizes:'(min-width:1240px) 290px,(min-width:760px) 25vw,50vw'},app=h=>{$('#app').innerHTML=h},prod=id=>P.find(p=>p.id==id);window.pbig=u=>{const b=$('#big');b.removeAttribute('srcset');b.src=IM(u,1000)};
+CD={w:480,h:600,src:480,ws:[320,480,640],sizes:'(min-width:1240px) 290px,(min-width:760px) 25vw,50vw'},app=h=>{$('#app').innerHTML=h;cio()},prod=id=>P.find(p=>p.id==id);window.pbig=u=>{const b=$('#big');b.removeAttribute('srcset');b.src=IM(u,1000)};
 let C=[],P=[],L=[],S={},RV=[],cart=[];try{cart=JSON.parse(localStorage.cart||'[]')}catch(x){}
 const save=()=>{try{localStorage.cart=JSON.stringify(cart)}catch(x){}$('#cc').textContent=cart.reduce((a,i)=>a+i.q,0)},
 sub=()=>cart.reduce((a,i)=>a+prod(i.id).price*i.q,0),fee=s=>s>=+S.free_delivery_min?0:locFee();
@@ -189,6 +191,8 @@ d.innerHTML=`<div class="qsh"><button class="qx" aria-label="Close" onclick="qx2
 function qk(b){const w=b.parentNode;w.dataset.sel=b.dataset.v;w.querySelectorAll('[role=radio]').forEach(x=>x.setAttribute('aria-checked',x===b));w.parentNode.querySelector('.qn').textContent=b.dataset.v;const er=$('#qe');if(er)er.hidden=true}
 function qx2(){const d=$('#qs');if(d)d.remove()}
 function qgo(id){const d=$('#qs');if(!d)return;const z=d.querySelector('[data-k=s]'),c=d.querySelector('[data-k=c]'),sz=z?z.dataset.sel:'',cl=c?c.dataset.sel:'';if((z&&!sz)||(c&&!cl)){const er=$('#qe');er.textContent='Please select a '+(z&&!sz?'size':'colour')+'.';er.hidden=false;return}qput(id,sz,cl);qx2()}
+const CIO='IntersectionObserver' in window&&matchMedia('(max-width:759px)').matches?new IntersectionObserver(es=>es.forEach(x=>x.target.classList.toggle('vis',x.isIntersecting)),{threshold:.6}):null;
+function cio(){if(!CIO)return;CIO.disconnect();document.querySelectorAll('#app .cbt').forEach(x=>CIO.observe(x))}
 function pk(b,g,n){const w=$('#'+g);w.dataset.sel=b.dataset.v;w.querySelectorAll('[role=radio]').forEach(x=>x.setAttribute('aria-checked',x===b));$('#'+n).textContent=b.dataset.v;if(b.dataset.u){const im=$('#big');if(im)im.src=b.dataset.u}const er=$('#pe');if(er)er.hidden=true}
 function qc(d){const t=$('#qt'),v=Math.max(1,Math.min(20,(+t.textContent||1)+d));t.textContent=v;$('#qm').disabled=v<=1;$('#qp').disabled=v>=20}
 function pdp(id){const p=prod(id);if(!p)return app('<p class="pad">Product not found.</p>');document.title=p.name+' | Zewar Zambeel';
