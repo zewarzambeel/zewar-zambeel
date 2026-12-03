@@ -146,7 +146,7 @@ if(x)x.closest("dialog").close();if(d)d.close()})})();
 </script>
 <script>
 const U='https://ceoscxhxwanjaaaabhrc.supabase.co',K='sb_publishable_YYSMbCX3m3Oeby8Xn-PXtA_3wYJ9wX_',H={apikey:K,'Content-Type':'application/json'};
-const g=p=>fetch(U+'/rest/v1/'+p,{headers:H}).then(r=>r.json()),$=s=>document.querySelector(s),R=n=>'Rs. '+Number(n).toLocaleString('en-PK'),
+const g=(p,n=1)=>fetch(U+'/rest/v1/'+p,{headers:H}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(x=>{if(n>0)return new Promise(r=>setTimeout(r,700)).then(()=>g(p,n-1));throw x}),$=s=>document.querySelector(s),R=n=>'Rs. '+Number(n).toLocaleString('en-PK'),
 e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
 ST=U+'/storage/v1/object/public/',
 IM=(u,w)=>u&&u.startsWith(ST)?`/cdn-cgi/image/width=${w},quality=85,format=auto/${u}`:u||'',
@@ -290,7 +290,7 @@ if(h[0]=='s'){if(document.activeElement!=qi)qi.value=dq(h[1])}else qi.value='';
 if(h[0]==='')home();else if(Object.prototype.hasOwnProperty.call(M,h[0]))M[h[0]](h[1]);else notfound()}
 let sT;const go=()=>{const v=$('#q').value.trim(),on=location.pathname.startsWith('/s/');if(!v){if(on)nav('/');return}const h='/s/'+encodeURIComponent(v);if(on){history.replaceState(null,'',h);srch(v)}else nav(h)};
 $('#q').oninput=()=>{clearTimeout(sT);sT=setTimeout(go,250)};$('#sf').onsubmit=ev=>{ev.preventDefault();clearTimeout(sT);go();$('#q').blur()};
-(async()=>{try{[C,P,L,S,RV]=await Promise.all([g('categories?select=*&order=sort_order'),g('products?select=*&order=created_at.desc'),g('locations?select=*&order=name'),g('settings?select=*'),g('reviews?select=*&is_approved=eq.true&order=created_at.desc&limit=30').catch(()=>[])]);RV=Array.isArray(RV)?RV:[];S=Object.fromEntries(S.map(x=>[x.key,x.value]));P=P.filter(p=>p.is_active!==false);
+(async()=>{try{[C,P,L,S,RV]=await Promise.all([g('categories?select=*&order=sort_order'),g('products?select=*&order=created_at.desc'),g('locations?select=*&order=name').catch(()=>[]),g('settings?select=*').catch(()=>[]),g('reviews?select=*&is_approved=eq.true&order=created_at.desc&limit=30').catch(()=>[])]);RV=Array.isArray(RV)?RV:[];S=Object.fromEntries(S.map(x=>[x.key,x.value]));P=P.filter(p=>p.is_active!==false);
 cart=cart.filter(i=>prod(i.id));wish=wish.filter(i=>prod(i));wsave();save();ticker();$('#wa').href='https://wa.me/'+S.whatsapp_number;if(location.hash.startsWith('#/'))history.replaceState(null,'',location.hash.slice(1));addEventListener('popstate',route);addEventListener('hashchange',()=>{if(location.hash.startsWith('#/')){history.replaceState(null,'',location.hash.slice(1));route()}});route()}
-catch(x){app('<p class="pad">Could not load the shop. Please refresh.</p>')}})();
+catch(x){app('<div class="pad" style="text-align:center"><p>Could not load the shop. Please check your internet connection and try again.</p><br><button class="btn" onclick="location.reload()">Try again</button></div>')}})();
 </script></body></html>
