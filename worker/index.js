@@ -25,19 +25,20 @@ async function resized(request, url) {
 }
 
 const SB = 'https://ceoscxhxwanjaaaabhrc.supabase.co';
-const RPC_OK = /^rest\/v1\/rpc\/(validate_promo|place_order|set_order_email|track_order)$/;
-// Same-origin pass-through to Supabase for the storefront, so shoppers whose network blocks or drops *.supabase.co still load the shop.
+const SB_OK = /^(rest\/v1\/|auth\/v1\/(token|user|logout)|storage\/v1\/object\/(product-images|review-images|banners)\/)/;
+// Same-origin pass-through to Supabase (storefront and admin), so networks that block *.supabase.co still work. RLS still decides what each caller may do.
 async function sb(request, url) {
   const path = url.pathname.slice(4);
-  const get = request.method === 'GET', post = request.method === 'POST' && RPC_OK.test(path);
-  if (!(get && path.startsWith('rest/v1/')) && !post) return new Response('Not allowed', { status: 405 });
-  const key = request.headers.get('apikey') || '';
-  const h = { apikey: key, 'content-type': 'application/json' };
-  const auth = request.headers.get('authorization'); if (auth) h.authorization = auth;
-  const pref = request.headers.get('prefer'); if (pref) h.prefer = pref;
+  const m = request.method;
+  if (!['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(m) || !SB_OK.test(path) || path.includes('..')) return new Response('Not allowed', { status: 405 });
+  const h = new Headers();
+  for (const k of ['apikey', 'authorization', 'content-type', 'prefer', 'x-upsert', 'cache-control']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+  const get = m === 'GET' && path.startsWith('rest/v1/') && !h.get('authorization');
   try {
-    const r = await fetch(SB + '/' + path + url.search, { method: request.method, headers: h, body: post ? await request.text() : undefined, cf: get ? { cacheTtl: 30, cacheEverything: true } : undefined });
-    return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' } });
+    const r = await fetch(SB + '/' + path + url.search, { method: m, headers: h, body: m === 'GET' ? undefined : await request.arrayBuffer(), cf: get ? { cacheTtl: 30, cacheEverything: true } : undefined });
+    const o = new Headers({ 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' });
+    const cr = r.headers.get('content-range'); if (cr) o.set('content-range', cr);
+    return new Response(r.body, { status: r.status, headers: o });
   } catch (e) { return new Response('Upstream error', { status: 502 }); }
 }
 
