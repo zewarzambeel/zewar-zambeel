@@ -24,10 +24,28 @@ async function resized(request, url) {
   return new Response(r.body, { status: 200, headers: h });
 }
 
+const SB = 'https://ceoscxhxwanjaaaabhrc.supabase.co';
+const RPC_OK = /^rest\/v1\/rpc\/(validate_promo|place_order|set_order_email|track_order)$/;
+// Same-origin pass-through to Supabase for the storefront, so shoppers whose network blocks or drops *.supabase.co still load the shop.
+async function sb(request, url) {
+  const path = url.pathname.slice(4);
+  const get = request.method === 'GET', post = request.method === 'POST' && RPC_OK.test(path);
+  if (!(get && path.startsWith('rest/v1/')) && !post) return new Response('Not allowed', { status: 405 });
+  const key = request.headers.get('apikey') || '';
+  const h = { apikey: key, 'content-type': 'application/json' };
+  const auth = request.headers.get('authorization'); if (auth) h.authorization = auth;
+  const pref = request.headers.get('prefer'); if (pref) h.prefer = pref;
+  try {
+    const r = await fetch(SB + '/' + path + url.search, { method: request.method, headers: h, body: post ? await request.text() : undefined, cf: get ? { cacheTtl: 30, cacheEverything: true } : undefined });
+    return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' } });
+  } catch (e) { return new Response('Upstream error', { status: 502 }); }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/cdn-cgi/image/') && (request.method === 'GET' || request.method === 'HEAD')) return resized(request, url);
+    if (url.pathname.startsWith('/sb/')) return sb(request, url);
     if (url.pathname === '/api/postex') return handlePostex(request, env);
     if (url.pathname === '/feed.tsv' || url.pathname === '/feed.csv') return handleFeed(request);
     if (url.pathname === '/sitemap.xml') return sitemap();
